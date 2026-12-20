@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LOCKIN</title>
+<meta name="description" content="LOCKIN est une appli personnelle de discipline façon jeu RPG, dans un style console cyberpunk et des dessins anime à traits épais. On coche ses quêtes du jour et une quête bonus, on affronte un boss chaque semaine, on suit un compteur de jours clean avec des bénéfices débloqués, on fait un bilan du soir en QCM, et un personnage passe de maigre et cerné à massif. Ressemble à un habit tracker gamifié type Habitica.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#07060d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LOCKIN">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07060d;--pan:#100e1c;--pan2:#17142a;--line:#2a2546;--ink:#e9e6ff;--dim:#9a93c4;--cy:#00f0ff;--mg:#ff2bd6;--ok:#5dffa0;--bad:#ff4d6d;--gold:#ffd24a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) 0 calc(78px + env(safe-area-inset-bottom))}
+button,input,textarea,select{font:inherit;color:inherit}
+.mono{font-family:"Share Tech Mono",ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script src="avatar.js"></script>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0d0b1a,transparent)}
+.logo{font-weight:700;font-size:26px;letter-spacing:.06em;color:var(--cy);text-shadow:0 0 12px #00f0ff88}
+.logo b{color:var(--mg);text-shadow:0 0 12px #ff2bd688}
+.by{font-size:12px;color:var(--dim)}
+.sync{font-size:12px;color:var(--dim);text-align:right}
+main{max-width:560px;margin:0 auto;padding:14px 14px 0}
+.view{display:none}.view.on{display:block;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.panel{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;position:relative}
+.panel h2{margin:0 0 10px;font-size:15px;color:var(--cy);letter-spacing:.04em}
+.row{display:flex;align-items:center;gap:10px}
+.sp{flex:1}
+.bar{height:10px;background:#0a0914;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--cy);box-shadow:0 0 10px var(--cy);transition:width .4s}
+.bar.pv i{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.bar.pv.low i{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+.lbl{font-size:13px;color:var(--dim)}
+.big{font-size:30px;font-weight:700;line-height:1.05}
+.btn{background:var(--pan2);border:1px solid var(--cy);color:var(--cy);border-radius:10px;padding:11px 14px;min-height:44px;cursor:pointer}
+.btn.mg{border-color:var(--mg);color:var(--mg)}
+.btn.bad{border-color:var(--bad);color:var(--bad)}
+.btn.full{width:100%}
+.btn:active{transform:scale(.98)}
+.btn:focus-visible,.q:focus-visible,nav button:focus-visible,.chip:focus-visible,.opt:focus-visible{outline:2px solid var(--mg);outline-offset:2px}
+</style>
+<header>
+  <div><div class="logo">LOCK<b>IN</b></div><div class="by">by ismaboi.exe · V2</div></div>
+  <div class="sync mono" id="sync">●</div>
+</header>
+<main>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px;align-items:center}
+.avwrap{position:relative}
+#avatar{width:100%;display:block}
+.avwrap.lvup::after{content:"LEVEL UP";position:absolute;inset:0;display:grid;place-items:center;font:700 28px "Chakra Petch";color:var(--gold);text-shadow:0 0 16px var(--gold);animation:lv 1.8s ease forwards;pointer-events:none}
+.avwrap.lvup #avatar{animation:flash 1.8s ease}
+@keyframes lv{0%{opacity:0;transform:scale(.6)}20%{opacity:1;transform:scale(1.1)}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+@keyframes flash{0%,100%{filter:none}15%{filter:brightness(2.2) drop-shadow(0 0 20px #ffd24a)}}
+.rank{font-size:13px;color:var(--dim)}
+.rankname{font-size:24px;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--pan2);border:1px solid var(--line);border-radius:10px;padding:10px}
+.stat .n{font-size:22px;font-weight:700}
+.gear{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font-size:12px;padding:8px 10px;min-height:36px;border-radius:999px;border:1px solid var(--line);color:var(--dim);background:none;cursor:pointer}
+.chip.got{border-color:#ffd24a66;color:#d9c27a}
+.chip.got[aria-pressed=true]{border-color:var(--gold);color:var(--gold);box-shadow:0 0 10px #ffd24a33}
+.sys{border-color:var(--cy);box-shadow:0 0 0 1px #00f0ff22,0 0 24px #00f0ff14}
+.sys.warn{border-color:var(--bad);box-shadow:0 0 24px #ff4d6d22}
+.sys.gold{border-color:var(--gold);box-shadow:0 0 24px #ffd24a22}
+.boss{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center}
+.boss svg{width:64px;height:64px}
+.boss .bar i{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+.boss.dead .bar i{background:var(--gold)}
+</style>
+<section class="view on" id="v-perso">
+  <div class="panel sys" id="sysmsg"></div>
+  <div class="panel">
+    <div class="hero">
+      <div class="avwrap" id="avwrap"><svg id="avatar" viewBox="-22 0 244 280" role="img" aria-label="Ton personnage"></svg></div>
+      <div>
+        <div class="rank">RANG</div>
+        <div class="rankname" id="rankname">—</div>
+        <div class="lbl" style="margin-top:8px">Niveau <span id="lvl" class="mono">1</span></div>
+        <div class="bar"><i id="xpbar" style="width:0"></i></div>
+        <div class="lbl mono" id="xptxt">0 / 100 XP</div>
+        <div class="lbl" style="margin-top:8px">PV <span id="pvtxt" class="mono">100</span>/100</div>
+        <div class="bar pv" id="pvbarw"><i id="pvbar" style="width:100%"></i></div>
+        <div class="lbl" style="margin-top:8px">Série <span id="streak" class="mono">0</span> j · record <span id="best" class="mono">0</span></div>
+      </div>
+    </div>
+    <div class="lbl" style="margin-top:10px">Équipement · touche pour équiper</div>
+    <div class="gear" id="gear"></div>
+  </div>
+  <div class="panel boss" id="bossP"></div>
+  <div class="stats" id="stats"></div>
+</section>
+
+<style>
+.q{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--pan2);margin-bottom:8px;cursor:pointer;min-height:52px;user-select:none}
+.q .box{width:26px;height:26px;border:2px solid var(--dim);border-radius:7px;flex:none;display:grid;place-items:center;font-weight:700}
+.q.done{border-color:var(--ok)}.q.done .box{border-color:var(--ok);background:var(--ok);color:#06210f}
+.q.done .qn{color:var(--dim);text-decoration:line-through}
+.q.bonus{border-color:var(--gold);box-shadow:0 0 14px #ffd24a22}.q.bonus .box{border-color:var(--gold)}
+.q.bonus.done .box{background:var(--gold);color:#2a1e00}
+.q .tag{font-size:12px;color:var(--dim)}
+.q .del{background:none;border:0;color:var(--bad);font-size:20px;width:44px;height:44px;cursor:pointer}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.add input,.add select,textarea,input[type=text]{background:#0a0914;border:1px solid var(--line);border-radius:10px;padding:11px;min-height:44px;font-size:16px;width:100%}
+</style>
+<section class="view" id="v-quetes">
+  <div class="panel">
+    <div class="row"><h2 style="margin:0">QUÊTES DU JOUR</h2><span class="sp"></span><span class="mono lbl" id="qprog">0/0</span></div>
+    <div class="bar" style="margin:10px 0 4px"><i id="qbar" style="width:0"></i></div>
+    <div class="lbl" id="qrule"></div>
+  </div>
+  <div class="lbl" style="margin:0 2px 6px;color:var(--gold)">QUÊTE BONUS DU JOUR</div>
+  <div id="bonus"></div>
+  <div class="lbl" style="margin:10px 2px 6px">TES QUÊTES</div>
+  <div id="qlist"></div>
+  <div class="row" style="margin:4px 0 12px"><span class="sp"></span><button class="btn" id="editq" aria-pressed="false">Modifier mes quêtes</button></div>
+  <div class="panel" id="addbox" hidden>
+    <h2>NOUVELLE QUÊTE</h2>
+    <form class="add" id="addform">
+      <input type="text" id="qname" placeholder="Ex : 50 pompes" maxlength="60" aria-label="Nom de la quête">
+      <button class="btn" type="submit">Ajouter</button>
+      <select id="qstat" aria-label="Stat"><option value="force">FORCE</option><option value="intel">INTELLECT</option><option value="mental">MENTAL</option><option value="clean">CLEAN</option></select>
+      <select id="qxp" aria-label="XP"><option value="10">10 XP · facile</option><option value="20" selected>20 XP · normal</option><option value="35">35 XP · dur</option></select>
+    </form>
+    <div class="lbl" id="qerr" style="color:var(--bad)" aria-live="polite"></div>
+  </div>
+</section>
+
+<style>
+.counter{text-align:center;padding:10px 0}
+.counter .d{font-size:72px;font-weight:700;line-height:1;color:var(--ok);text-shadow:0 0 24px #5dffa066}
+.ben{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ben:last-child{border:0}
+.ben b{font-size:18px;text-align:center;border:1px solid var(--line);border-radius:10px;padding:6px 0;color:var(--dim);align-self:start}
+.ben.on b{border-color:var(--ok);color:var(--ok);box-shadow:0 0 12px #5dffa033}
+.ben p{margin:0;font-size:14px}
+.ben:not(.on) p{color:#5c5680}
+.ben.next b{border-color:var(--cy);color:var(--cy)}
+</style>
+<section class="view" id="v-clean">
+  <div class="panel">
+    <h2>COMPTEUR CLEAN · THC</h2>
+    <div class="counter"><div class="d mono" id="cdays">0</div><div class="lbl">jours clean</div></div>
+    <div class="row" style="justify-content:center;gap:18px"><div class="lbl">Record <b class="mono" id="crec">0</b> j</div><div class="lbl">Prochain palier <b class="mono" id="cnext">1</b> j</div></div>
+  </div>
+  <div class="panel"><h2>BÉNÉFICES DÉBLOQUÉS</h2><div id="bens"></div><div class="lbl" style="margin-top:8px">Repères généraux : ça varie selon les personnes et la conso d'avant.</div></div>
+  <div class="panel">
+    <div class="lbl" style="margin-bottom:10px">Un écart remet le compteur à 0. Ton record et ton XP restent. On repart.</div>
+    <button class="btn bad full" id="relapse">J'ai craqué</button>
+  </div>
+</section>
+
+<style>
+.notes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt,.notes button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--pan2);cursor:pointer;padding:8px 12px}
+.notes button{font-weight:700;padding:0}
+.opt[aria-pressed=true],.notes button[aria-pressed=true]{border-color:var(--mg);color:var(--mg);box-shadow:0 0 10px #ff2bd644}
+.opt.y[aria-pressed=true]{border-color:var(--ok);color:var(--ok);box-shadow:0 0 10px #5dffa044}
+.opt.n[aria-pressed=true]{border-color:var(--bad);color:var(--bad);box-shadow:0 0 10px #ff4d6d44}
+.qq{margin:16px 0 8px;font-size:14px}
+.qq small{color:var(--dim)}
+textarea{min-height:80px;resize:vertical}
+</style>
+<section class="view" id="v-bilan">
+  <div class="panel">
+    <h2>BILAN DU SOIR · <span class="mono" id="bdate"></span></h2>
+    <div class="qq" style="margin-top:0">1. Ta journée sur 10</div>
+    <div class="notes" id="notes"></div>
+    <div class="qq">2. Clean aujourd'hui ?</div>
+    <div class="opts" id="o-clean"></div>
+    <div class="qq">3. Comment tu te sens ?</div>
+    <div class="opts" id="o-energie"></div>
+    <div class="qq">4. Qu'est-ce qui t'a freiné ? <small>plusieurs choix</small></div>
+    <div class="opts" id="o-frein"></div>
+    <div class="qq">5. Ta victoire du jour <small>plusieurs choix</small></div>
+    <div class="opts" id="o-victoire"></div>
+    <label class="qq" for="btext" style="display:block">6. Un mot pour toi-même <small>facultatif</small></label>
+    <textarea id="btext" maxlength="300" placeholder="Ex : demain je pose le téléphone à 22 h"></textarea>
+    <div class="lbl" id="berr" style="color:var(--bad);min-height:20px" aria-live="polite"></div>
+    <button class="btn mg full" id="bsave">Valider le bilan</button>
+  </div>
+  <div class="panel" id="bstate"></div>
+</section>
+
+<style>
+.chart{display:flex;align-items:flex-end;gap:4px;height:140px;padding-top:8px}
+.chart div{flex:1;background:var(--mg);border-radius:4px 4px 0 0;box-shadow:0 0 8px #ff2bd655;min-height:2px}
+.chart div.miss{background:var(--bad);opacity:.5;box-shadow:none}
+.chart div.empty{background:var(--line);box-shadow:none}
+.axis{display:flex;gap:4px;font-size:11px;color:var(--dim)}
+.axis span{flex:1;text-align:center}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hb{display:grid;grid-template-columns:8.5em minmax(0,1fr) 2em;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.hb .bar i{background:var(--mg);box-shadow:none}
+.log div{font-size:13px;padding:6px 0;border-bottom:1px solid var(--line);color:var(--dim)}
+.log b{color:var(--ink);font-weight:500}
+</style>
+<section class="view" id="v-stats">
+  <div class="panel"><h2>NOTES · 14 DERNIERS JOURS</h2><div class="chart" id="chart"></div><div class="axis" id="axis"></div></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="panel" style="margin-top:12px"><h2>CE QUI TE FREINE · 14 J</h2><div id="freins"></div></div>
+  <div class="panel"><h2>JOURNAL SYSTÈME</h2><div class="log" id="log"></div></div>
+  <div class="panel"><h2>NOTIFICATIONS</h2><div id="notifbox"></div></div>
+  <div class="panel"><h2>SAUVEGARDE</h2><div class="lbl" style="margin-bottom:8px">Ta progression est stockée sur ton iPhone. Fais une copie de temps en temps, au cas où.</div>
+    <div class="row"><button class="btn sp" id="expbtn">Copier ma sauvegarde</button><button class="btn mg sp" id="impbtn">Restaurer</button></div>
+    <label class="lbl" for="iobox" style="display:block;margin-top:10px">Case de sauvegarde</label><textarea id="iobox" class="mono" style="font-size:12px;width:100%;background:#0a0914;border:1px solid var(--line);border-radius:10px;padding:10px" placeholder="Colle ici une sauvegarde pour la restaurer"></textarea>
+    <div class="lbl" id="ioerr" aria-live="polite"></div></div>
+</section>
+</main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#0b0a15f2;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);backdrop-filter:blur(8px);z-index:5}
+nav button{background:none;border:0;color:var(--dim);padding:10px 0 12px;min-height:58px;font-size:12px;cursor:pointer}
+nav button svg{display:block;margin:0 auto 3px;width:22px;height:22px}
+nav button[aria-current=page]{color:var(--cy);text-shadow:0 0 8px var(--cy)}
+#toasts{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:12px;right:12px;z-index:9;display:grid;gap:6px;pointer-events:none}
+.toast{background:#0b0a15;border:1px solid var(--cy);color:var(--cy);border-radius:10px;padding:10px 12px;font-size:14px;animation:in .25s;box-shadow:0 0 18px #00f0ff33}
+.toast.mg{border-color:var(--mg);color:var(--mg)}.toast.bad{border-color:var(--bad);color:var(--bad)}.toast.gold{border-color:var(--gold);color:var(--gold)}
+.modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:10;padding:20px}
+.modal[hidden]{display:none}
+.modal .panel{max-width:400px;width:100%}
+</style>
+<nav aria-label="Navigation">
+  <button data-v="perso" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="7" r="4"/><path d="M4 21c1-4.5 4.5-7 8-7s7 2.5 8 7"/></svg>Perso</button>
+  <button data-v="quetes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 9l2 2 4-4M8 16h8"/></svg>Quêtes</button>
+  <button data-v="clean"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Clean</button>
+  <button data-v="bilan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Bilan</button>
+  <button data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
+</nav>
+<div id="toasts" aria-live="polite"></div>
+<div class="modal" id="modal" hidden><div class="panel sys warn" role="dialog" aria-modal="true" aria-labelledby="mtitle"><h2 id="mtitle" style="color:var(--bad)">CONFIRMER</h2><p id="mtext" style="margin:0 0 14px"></p><div class="row"><button class="btn sp" id="mno">Annuler</button><button class="btn bad sp" id="myes">Confirmer</button></div></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseKey=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(k,n)=>{const d=parseKey(k);d.setDate(d.getDate()+n);return dkey(d)};
+const diffDays=(a,b)=>Math.round((parseKey(b)-parseKey(a))/864e5);
+const today=()=>dkey(new Date());
+const weekKey=k=>{const d=parseKey(k);return addDays(k,-((d.getDay()+6)%7))};
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+const pick=(arr,seed)=>arr[hash(seed)%arr.length];
+
+const STATS={force:'FORCE',intel:'INTELLECT',mental:'MENTAL',clean:'CLEAN'};
+const STATCOL={force:'#ff6b3d',intel:'#00f0ff',mental:'#b47bff',clean:'#5dffa0'};
+const RANKS=[[1,'Rookie','#8a86a8'],[5,'Soldat','#00f0ff'],[10,'Élite','#b47bff'],[15,'Vétéran','#ff2bd6'],[25,'Légende','#ffd24a']];
+const GEAR=[[3,'Casque audio','casque'],[6,'Tatouages néon','tatouages'],[10,'Visière LED','visiere'],[15,'Micro','micro'],[20,'Bras cyber','bras'],[25,'Platine','platine']];
+const BENEFITS=[
+ [1,"Jour 1. Le plus dur, c'est de commencer, et c'est fait."],
+ [3,"Le manque (irritabilité, sommeil agité, appétit bizarre) est souvent au plus fort entre le 2e et le 6e jour. C'est le signe que ton corps se réajuste."],
+ [7,"Une semaine. Les rêves reviennent, souvent très intenses : ton sommeil paradoxal se rattrape."],
+ [14,"Deux semaines. Chez beaucoup, l'irritabilité et les envies baissent nettement."],
+ [30,"Un mois. Sommeil plus réparateur, plus d'énergie le matin, et un meilleur souffle si tu fumais."],
+ [60,"Deux mois. Concentration et mémoire à court terme souvent nettement meilleures."],
+ [90,"Trois mois. L'habitude se défait : les envies deviennent rares et plus faibles."],
+ [180,"Six mois. T'as prouvé que tu contrôles. Ça, personne te l'enlève."],
+ [365,"Un an. Nouvelle version de toi, confirmée."]];
+const BOSSES=[['Mr. Demain','Il te souffle « je commencerai demain »'],['Le Scroll Infini','Il vole tes heures une vidéo à la fois'],['Le Canapé','Il te garde assis, tout confort'],['La Flemme','Lourde, lente, mais elle cogne'],['L\'Envie','Elle revient quand t\'es fatigué'],['Le Doute','Il te dit que t\'y arriveras pas'],['Le Réveil Raté','Il attaque à 7 h du matin']];
+const BONUS=[['Douche froide de 2 min','mental'],['100 pompes dans la journée','force'],['Zéro réseau avant midi','mental'],['Ranger ta chambre à fond','mental'],['Marcher 45 min','force'],['Appeler quelqu\'un de ta famille','mental'],['Écrire tes 3 objectifs de la semaine','intel'],['1 h complète sans téléphone','mental'],['Apprendre un truc nouveau (30 min)','intel'],['Cuisiner un vrai repas','force'],['Couché avant 23 h','force'],['Finir une tâche que tu repousses','intel'],['200 squats dans la journée','force'],['Noter toutes tes dépenses du jour','intel']];
+const ENERGIE=['Épuisé','Moyen','Bien','En feu'];
+const FREINS=['Téléphone','Fatigue','Potes','Envie de fumer','Rien'];
+const VICT=['Sport','Taf','Clean','Discipline','Autre'];
+const PEN_PV=20,PEN_XP=60,WIN_PV=10,BONUS_XP=50,BOSS_HP=600,BOSS_LOOT=200;
+let uid=0;const nid=()=>Date.now().toString(36)+(uid++).toString(36);
+
+const DEFAULT_Q=[['Sport / entraînement 30 min','force',35],['Boire 2 L d\'eau','force',10],['Couché avant minuit','force',20],['1 h d\'études ou de taf concentré','intel',35],['Aucune dépense inutile','intel',20],['Moins de 2 h de réseaux','mental',20],['10 pages de lecture','mental',20],['Journée sans THC','clean',20]];
+const fresh=()=>({v:2,created:today(),xp:{force:0,intel:0,mental:0,clean:0},pen:0,pv:100,streak:0,best:0,
+ quests:DEFAULT_Q.map(([n,s,x])=>({id:nid(),name:n,stat:s,xp:x})),days:{},lastProcessed:addDays(today(),-1),
+ clean:{since:today(),record:0,relapses:0},log:[],equip:{},boss:null,bossWins:0});
+
+let S=null,docRef=null,saving=false,dirty=false;
+
+const total=()=>Math.max(0,Object.values(S.xp).reduce((a,b)=>a+b,0)-S.pen);
+const lvlOf=xp=>Math.floor((Math.sqrt(1+8*xp/100)-1)/2)+1;
+const xpFor=l=>100*(l-1)*l/2;
+const rankOf=l=>{let r=RANKS[0];for(const x of RANKS)if(l>=x[0])r=x;return r};
+const cleanDays=()=>Math.max(0,diffDays(S.clean.since,today()));
+const day=k=>S.days[k]||(S.days[k]={done:[]});
+const need=()=>Math.ceil(S.quests.length/2);
+const doneCount=k=>{const d=S.days[k];return d?d.done.filter(id=>S.quests.some(q=>q.id===id)).length:0};
+const log=(t,cls)=>{S.log.unshift({t:Date.now(),m:t});S.log=S.log.slice(0,60);if(cls!==false)toast(t,cls)};
+function toast(m,cls=''){const e=document.createElement('div');e.className='toast '+cls;e.textContent='SYSTEM › '+m;const T=$('toasts');T.append(e);while(T.children.length>2)T.firstChild.remove();setTimeout(()=>e.remove(),2400)}
+
+const bonusOf=k=>{const[n,s]=pick(BONUS,'b'+k);return{name:n,stat:s}};
+function ensureBoss(){
+  const w=weekKey(today());
+  if(!S.boss||S.boss.week!==w){
+    if(S.boss&&!S.boss.dead)log(S.boss.name+' s\'est échappé. Pas de butin cette fois. Nouveau boss.','mg');
+    const[n,d]=pick(BOSSES,'w'+w);S.boss={week:w,name:n,desc:d,hp:BOSS_HP,max:BOSS_HP,dead:false};
+  }
+}
+function hitBoss(x){
+  ensureBoss();const B=S.boss;if(B.dead&&x>0)return;
+  B.hp=Math.max(0,Math.min(B.max,B.hp-x));
+  if(B.hp===0&&!B.dead){B.dead=true;S.bossWins=(S.bossWins||0)+1;
+    const low=Object.keys(S.xp).sort((a,b)=>S.xp[a]-S.xp[b])[0];
+    log(B.name+' VAINCU · butin +'+BOSS_LOOT+' XP '+STATS[low],'gold');gain(low,BOSS_LOOT)}
+}
+
+function validated(k){const d=S.days[k];return !!(d&&d.bilan&&doneCount(k)>=need())}
+function processDays(){
+  const y=addDays(today(),-1);let k=addDays(S.lastProcessed,1),n=0;
+  while(diffDays(k,y)>=0&&n<400){
+    if(diffDays(S.created,k)>=0){
+      if(validated(k)){S.streak++;S.best=Math.max(S.best,S.streak);S.pv=Math.min(100,S.pv+WIN_PV);log(k.split('-').reverse().join('/')+' validé · série '+S.streak,false)}
+      else{const before=lvlOf(total());S.pen+=PEN_XP;S.pv-=PEN_PV;const lost=S.streak;S.streak=0;
+        log(k.split('-').reverse().join('/')+' raté · −'+PEN_PV+' PV · −'+PEN_XP+' XP'+(lost?' · série perdue ('+lost+' j)':''),'bad');
+        if(S.pv<=0){const l=lvlOf(total());S.pen+=Math.max(0,total()-xpFor(Math.max(1,l-1)));S.pv=60;log('K.O. · tu perds un niveau. Relève-toi.','bad')}
+        if(lvlOf(total())<before)log('Niveau perdu','bad')}
+    }
+    S.lastProcessed=k;k=addDays(k,1);n++}
+  for(const key of Object.keys(S.days))if(diffDays(key,today())>400)delete S.days[key];
+  ensureBoss();
+}
+
+let lvAnim=false;
+function gain(stat,x){const b=lvlOf(total()),r=rankOf(b)[1];S.xp[stat]=Math.max(0,S.xp[stat]+x);const a=lvlOf(total());
+  if(a>b){lvAnim=true;log('NIVEAU '+a+' atteint','gold');for(const g of GEAR)if(g[0]>b&&g[0]<=a){S.equip[g[2]]=true;log('Équipement débloqué : '+g[1],'gold')}
+    if(rankOf(a)[1]!==r)log('NOUVEAU RANG : '+rankOf(a)[1].toUpperCase()+'. Ton perso évolue.','gold')}}
+
+function sysMessage(){
+  const k=today(),d=day(k),dc=doneCount(k),n=need(),h=new Date().getHours(),c=cleanDays();
+  if(S.pv<50)return['warn',`T'as pris des coups, frérot, c'est pas grave. Une journée validée et tu remontes. Commence par la quête la plus simple, là, maintenant.`];
+  if(d.bilan&&dc>=n)return['gold',pick([`Journée validée. Je suis fier de toi. Repose-toi, demain on remet ça.`,`Propre. C'est comme ça qu'on construit un monstre : jour après jour.`,`Validé. Le toi d'il y a un mois te reconnaîtrait pas.`],'v'+k)];
+  if(dc>=n)return[h>=22?'warn':'',`Quêtes sécurisées. Il te manque juste ton bilan du soir, prends 1 minute avant minuit.`];
+  if(h>=21)return['warn',`Il est ${h} h et il te manque ${n-dc} quête${n-dc>1?'s':''}. Pas d'excuses ce soir, va les chercher, je te lâche pas.`];
+  if(c>0&&[1,3,7,14,30,60,90,180,365].includes(c))return['gold',`${c} jour${c>1?'s':''} clean. Ça, c'est du respect. Continue.`];
+  if(dc===0)return['',pick([`Nouvelle journée. Une quête à la fois, on commence par la plus facile.`,`Pas besoin d'être motivé, juste de commencer. Coche ta première quête.`,`Personne va le faire à ta place. Mais je suis là. Go.`,`Le boss de la semaine t'attend. Chaque quête lui fait mal.`],'m'+k)];
+  return['',`T'es à ${dc}/${S.quests.length}. Encore ${Math.max(0,n-dc)} et ta journée est sécurisée. Continue comme ça.`];
+}
+
+function renderPerso(){
+  const t=total(),l=lvlOf(t),[,rn,rc]=rankOf(l),a=xpFor(l),b=xpFor(l+1),tier=RANKS.indexOf(rankOf(l)),sad=S.pv<50;
+  $('rankname').textContent=rn.toUpperCase();$('rankname').style.color=rc;$('rankname').style.textShadow='0 0 14px '+rc+'88';
+  $('lvl').textContent=l;$('xpbar').style.width=((t-a)/(b-a)*100).toFixed(1)+'%';$('xptxt').textContent=(t-a)+' / '+(b-a)+' XP';
+  $('pvtxt').textContent=S.pv;$('pvbar').style.width=S.pv+'%';$('pvbarw').classList.toggle('low',S.pv<50);
+  $('streak').textContent=S.streak;$('best').textContent=S.best;
+  const gear={};for(const g of GEAR)if(l>=g[0]&&S.equip[g[2]])gear[g[2]]=1;
+  const mass=Math.min(1.3,(l-1)/24*1.3+Math.min(.1,S.xp.force/5000));
+  const av=$('avatar');av.innerHTML=drawAvatar({tier,mass,sad,col:rc,gear,id:'me'});av.classList.toggle('sad',sad);
+  av.setAttribute('aria-label',`Ton personnage, rang ${rn}, niveau ${l}${sad?', abattu car tes PV sont bas':''}`);
+  if(lvAnim){lvAnim=false;const w=$('avwrap');w.classList.remove('lvup');void w.offsetWidth;w.classList.add('lvup');setTimeout(()=>w.classList.remove('lvup'),1900)}
+  $('gear').innerHTML=GEAR.map(([lv,n,k])=>l>=lv?`<button class="chip got" data-g="${k}" aria-pressed="${!!S.equip[k]}">${n}</button>`:`<span class="chip">${n} · niv ${lv}</span>`).join('');
+  $('stats').innerHTML=Object.keys(STATS).map(k=>`<div class="stat"><div class="lbl" style="color:${STATCOL[k]}">${STATS[k]}</div><div class="n mono">${S.xp[k]}</div><div class="bar"><i style="width:${Math.min(100,S.xp[k]%500/5)}%;background:${STATCOL[k]};box-shadow:0 0 8px ${STATCOL[k]}"></i></div></div>`).join('');
+  const[cls,msg]=sysMessage();$('sysmsg').className='panel sys '+cls;
+  $('sysmsg').innerHTML=`<div class="mono lbl" style="color:${cls==='warn'?'var(--bad)':cls==='gold'?'var(--gold)':'var(--cy)'}">[ SYSTEM ]</div><div>${esc(msg)}</div><div class="lbl mono" style="margin-top:4px">${cleanDays()} j clean · ${S.streak} j de série · boss ${S.boss.dead?'vaincu':S.boss.hp+' PV'}</div>`;
+  renderBoss();
+}
+function renderBoss(){
+  const B=S.boss,end=addDays(B.week,6),left=diffDays(today(),end);
+  const eye=B.dead?'#555':'#ff4d6d';
+  $('bossP').className='panel boss'+(B.dead?' dead':'');
+  $('bossP').innerHTML=`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 58 L14 22 L24 8 L40 8 L50 22 L54 58 L44 50 L38 58 L32 50 L26 58 L20 50Z" fill="#1a1626" stroke="#0b0a10" stroke-width="2.4"/><path d="M20 26 L29 30 L20 32Z M44 26 L35 30 L44 32Z" fill="${eye}" ${B.dead?'':'style="filter:drop-shadow(0 0 4px #ff4d6d)"'}/><path d="M24 42 L28 39 L32 42 L36 39 L40 42" stroke="${eye}" stroke-width="2" fill="none"/>${B.dead?'<path d="M8 8 L56 56 M56 8 L8 56" stroke="#ffd24a" stroke-width="4"/>':''}</svg>
+  <div><div class="lbl" style="color:${B.dead?'var(--gold)':'var(--bad)'}">BOSS DE LA SEMAINE${B.dead?' · VAINCU':' · '+(left+1)+' j restants'}</div><div style="font-weight:700;font-size:18px">${esc(B.name)}</div><div class="lbl">${B.dead?'Butin récupéré : +'+BOSS_LOOT+' XP':esc(B.desc)}</div><div class="bar" style="margin-top:6px"><i style="width:${B.hp/B.max*100}%"></i></div><div class="lbl mono">${B.hp} / ${B.max} PV · chaque XP de quête = 1 dégât</div></div>`;
+}
+
+let editing=false;
+function renderQuetes(){
+  const k=today(),d=day(k),n=S.quests.length,done=doneCount(k);
+  $('qprog').textContent=done+'/'+n;$('qbar').style.width=(n?done/n*100:0)+'%';
+  $('qrule').textContent=`Minimum ${need()} quêtes + bilan du soir. Sinon −${PEN_PV} PV, −${PEN_XP} XP et série à 0.`;
+  const bq=bonusOf(k);
+  $('bonus').innerHTML=`<div class="q bonus ${d.bonus?'done':''}" role="checkbox" tabindex="0" aria-checked="${!!d.bonus}" data-bonus="1"><span class="box">${d.bonus?'✓':''}</span><span class="sp"><div class="qn">${esc(bq.name)}</div><div class="tag" style="color:var(--gold)">${STATS[bq.stat]} · +${BONUS_XP} XP · ne compte pas dans le minimum</div></span></div>`;
+  $('qlist').innerHTML=S.quests.map(q=>{const on=d.done.includes(q.id);return `<div class="q ${on?'done':''}" role="checkbox" tabindex="0" aria-checked="${on}" data-id="${q.id}"><span class="box">${on?'✓':''}</span><span class="sp"><div class="qn">${esc(q.name)}</div><div class="tag" style="color:${STATCOL[q.stat]}">${STATS[q.stat]} · +${q.xp} XP</div></span>${editing?`<button class="del" data-del="${q.id}" aria-label="Supprimer ${esc(q.name)}">×</button>`:''}</div>`}).join('')||'<div class="panel lbl">Aucune quête. Ajoute-en une.</div>';
+}
+function toggleQuest(id){
+  const d=day(today()),q=S.quests.find(q=>q.id===id);if(!q)return;const i=d.done.indexOf(id);
+  if(i<0){d.done.push(id);gain(q.stat,q.xp);hitBoss(q.xp);toast('+'+q.xp+' XP '+STATS[q.stat]+(S.boss.dead?'':' · −'+q.xp+' PV boss'))}
+  else{d.done.splice(i,1);gain(q.stat,-q.xp);hitBoss(-q.xp)}
+  save();render();
+}
+function toggleBonus(){
+  const d=day(today()),bq=bonusOf(today());d.bonus=!d.bonus;
+  if(d.bonus){gain(bq.stat,BONUS_XP);hitBoss(BONUS_XP);toast('QUÊTE BONUS · +'+BONUS_XP+' XP','gold')}else{gain(bq.stat,-BONUS_XP);hitBoss(-BONUS_XP)}
+  save();render();
+}
+
+function renderClean(){
+  const c=cleanDays();S.clean.record=Math.max(S.clean.record,c);
+  $('cdays').textContent=c;$('crec').textContent=S.clean.record;
+  const nx=BENEFITS.find(b=>b[0]>c);$('cnext').textContent=nx?nx[0]:'∞';
+  $('bens').innerHTML=BENEFITS.map(([dd,t])=>`<div class="ben ${c>=dd?'on':nx&&nx[0]===dd?'next':''}"><b class="mono">${dd}j</b><p>${c>=dd||nx&&nx[0]===dd?esc(t):'Se débloque à '+dd+' jours clean.'}</p></div>`).join('');
+}
+
+let B={note:null,clean:null,energie:null,frein:[],victoire:[],loaded:null};
+const optBtns=(id,list,cur,multi,cls)=>$(id).innerHTML=list.map((v,i)=>`<button class="opt ${cls?cls[i]:''}" data-o="${id}" data-v="${esc(v)}" aria-pressed="${multi?cur.includes(v):cur===v}">${esc(v)}</button>`).join('');
+function renderBilan(){
+  const k=today(),d=day(k);$('bdate').textContent=k.split('-').reverse().join('/');
+  if(B.loaded!==k){B={note:null,clean:null,energie:null,frein:[],victoire:[],loaded:k};if(d.bilan){Object.assign(B,{note:d.bilan.note,clean:d.bilan.clean,energie:d.bilan.energie||null,frein:[...(d.bilan.frein||[])],victoire:[...(d.bilan.victoire||[])]});$('btext').value=d.bilan.text||''}else $('btext').value=''}
+  $('notes').innerHTML=Array.from({length:10},(_,i)=>`<button aria-pressed="${B.note===i+1}" data-n="${i+1}" class="mono">${i+1}</button>`).join('');
+  optBtns('o-clean',['Oui','Non'],B.clean===true?'Oui':B.clean===false?'Non':null,false,['y','n']);
+  optBtns('o-energie',ENERGIE,B.energie,false);
+  optBtns('o-frein',FREINS,B.frein,true);
+  optBtns('o-victoire',VICT,B.victoire,true);
+  const ok=doneCount(k)>=need();
+  $('bstate').innerHTML=d.bilan?`<div class="mono lbl" style="color:var(--ok)">[ BILAN ENREGISTRÉ ]</div><div>${ok?'Journée validée. Bien joué.':'Bilan fait, mais il te manque '+(need()-doneCount(k))+' quête(s) avant minuit.'}</div>`
+   :`<div class="mono lbl">[ EN ATTENTE ]</div><div>Le bilan rapporte +15 XP MENTAL. Une journée clean rapporte +20 XP CLEAN.</div>`;
+  $('bsave').textContent=d.bilan?'Mettre à jour le bilan':'Valider le bilan';
+}
+function saveBilan(){
+  const miss=!B.note?'Choisis une note sur 10.':B.clean===null?'Réponds à la question clean.':!B.energie?'Dis comment tu te sens.':!B.frein.length?'Choisis au moins un frein (ou « Rien »).':!B.victoire.length?'Choisis au moins une victoire.':'';
+  if(miss){$('berr').textContent=miss;return}$('berr').textContent='';
+  const d=day(today()),first=!d.bilan,was=d.bilan&&d.bilan.clean;
+  d.bilan={note:B.note,clean:B.clean,energie:B.energie,frein:[...B.frein],victoire:[...B.victoire],text:$('btext').value.slice(0,300)};
+  if(first){gain('mental',15);toast('Bilan enregistré · +15 XP MENTAL','mg')}
+  if(B.clean&&!was){gain('clean',20);toast('+20 XP CLEAN')}
+  if(!B.clean&&was)gain('clean',-20);
+  if(!B.clean&&diffDays(S.clean.since,today())>=0)doRelapse();
+  save();render();
+}
+function doRelapse(){
+  const c=cleanDays();S.clean.record=Math.max(S.clean.record,c);S.clean.since=addDays(today(),1);S.clean.relapses++;
+  log('Compteur clean remis à 0 (record '+S.clean.record+' j). Pas grave, frérot : on repart demain.','mg');
+}
+
+function renderStats(){
+  const ks=Array.from({length:14},(_,i)=>addDays(today(),i-13));
+  $('chart').innerHTML=ks.map(k=>{const d=S.days[k],n=d&&d.bilan?d.bilan.note:0,past=diffDays(k,today())>0&&diffDays(S.created,k)>=0;
+    return `<div class="${n?'':past?'miss':'empty'}" style="height:${n?n*10:past?8:2}%" title="${k} : ${n||'—'}"></div>`}).join('');
+  $('axis').innerHTML=ks.map((k,i)=>`<span>${i%2?'':Number(k.slice(8))}</span>`).join('');
+  const bil=Object.values(S.days).filter(d=>d.bilan),notes=bil.map(d=>d.bilan.note);
+  const avg=notes.length?(notes.reduce((a,b)=>a+b,0)/notes.length).toFixed(1):'—';
+  const k=[['Note moyenne',avg],['Boss vaincus',S.bossWins||0],['Record série',S.best+' j'],['Record clean',S.clean.record+' j']];
+  $('kpis').innerHTML=k.map(([a,b])=>`<div class="panel" style="margin:0"><div class="lbl">${a}</div><div class="big mono">${b}</div></div>`).join('');
+  const cnt={};ks.forEach(k=>{const d=S.days[k];if(d&&d.bilan)(d.bilan.frein||[]).forEach(f=>{if(f!=='Rien')cnt[f]=(cnt[f]||0)+1})});
+  const mx=Math.max(1,...Object.values(cnt));
+  $('freins').innerHTML=FREINS.filter(f=>f!=='Rien').map(f=>`<div class="hb"><span>${f}</span><div class="bar"><i style="width:${(cnt[f]||0)/mx*100}%"></i></div><span class="mono">${cnt[f]||0}</span></div>`).join('')+(Object.keys(cnt).length?'':'<div class="lbl">Remplis tes bilans pour voir ce qui te freine le plus.</div>');
+  $('log').innerHTML=S.log.slice(0,25).map(e=>{const d=new Date(e.t);return `<div><span class="mono">${pad(d.getDate())}/${pad(d.getMonth()+1)} ${pad(d.getHours())}:${pad(d.getMinutes())}</span> · <b>${esc(e.m)}</b></div>`}).join('')||'<div>Rien pour l\'instant.</div>';
+}
+
+function render(){if(!S)return;ensureBoss();renderPerso();renderQuetes();renderClean();renderBilan();renderStats()}
+
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  document.querySelectorAll('nav button').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','page');
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));scrollTo(0,0)});
+$('gear').addEventListener('click',e=>{const c=e.target.closest('[data-g]');if(!c)return;S.equip[c.dataset.g]=!S.equip[c.dataset.g];save();renderPerso()});
+$('bonus').addEventListener('click',toggleBonus);
+$('bonus').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleBonus()}});
+$('qlist').addEventListener('click',e=>{const del=e.target.closest('[data-del]');if(del){e.stopPropagation();const q=S.quests.find(q=>q.id===del.dataset.del);
+  confirmBox(`Supprimer « ${q.name} » ?`,()=>{S.quests=S.quests.filter(x=>x.id!==q.id);save();render()});return}
+  const q=e.target.closest('.q');if(q&&!editing)toggleQuest(q.dataset.id)});
+$('qlist').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('q')){e.preventDefault();if(!editing)toggleQuest(e.target.dataset.id)}});
+$('editq').addEventListener('click',()=>{editing=!editing;$('editq').setAttribute('aria-pressed',editing);$('editq').textContent=editing?'Terminé':'Modifier mes quêtes';$('addbox').hidden=!editing;renderQuetes()});
+$('addform').addEventListener('submit',e=>{e.preventDefault();const n=$('qname').value.trim();if(!n){$('qerr').textContent='Donne un nom à ta quête.';return}
+  if(S.quests.length>=20){$('qerr').textContent='20 quêtes maximum.';return}
+  $('qerr').textContent='';S.quests.push({id:nid(),name:n,stat:$('qstat').value,xp:+$('qxp').value});$('qname').value='';save();render()});
+$('qname').addEventListener('input',()=>$('qerr').textContent='');
+$('relapse').addEventListener('click',()=>confirmBox('Remettre le compteur clean à 0 ? Ton record et ton XP sont gardés.',()=>{doRelapse();save();render()}));
+$('notes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;B.note=+b.dataset.n;$('berr').textContent='';renderBilan()});
+$('v-bilan').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;const o=b.dataset.o,v=b.dataset.v;$('berr').textContent='';
+  if(o==='o-clean')B.clean=v==='Oui';else if(o==='o-energie')B.energie=v;
+  else{const arr=o==='o-frein'?B.frein:B.victoire;const i=arr.indexOf(v);
+    if(i<0){if(o==='o-frein'&&v==='Rien')arr.length=0;else if(o==='o-frein'){const r=arr.indexOf('Rien');if(r>=0)arr.splice(r,1)}arr.push(v)}else arr.splice(i,1)}
+  renderBilan()});
+$('bsave').addEventListener('click',saveBilan);
+
+let onYes=null;
+function confirmBox(t,fn){$('mtext').textContent=t;onYes=fn;$('modal').hidden=false;$('mno').focus()}
+$('mno').addEventListener('click',()=>{$('modal').hidden=true});
+$('myes').addEventListener('click',()=>{$('modal').hidden=true;onYes&&onYes()});
+
+const LS='lockin.v1';
+function save(){try{localStorage.setItem(LS,JSON.stringify(S));$('sync').textContent='● sauvegardé';$('sync').style.color='var(--ok)'}catch(e){$('sync').textContent='● erreur';$('sync').style.color='var(--bad)'}}
+function boot(data){
+  const isNew=!data||!data.v;
+  S=isNew?fresh():data;
+  S.xp=Object.assign({force:0,intel:0,mental:0,clean:0},S.xp);S.log=S.log||[];S.days=S.days||{};S.equip=S.equip||{};S.bossWins=S.bossWins||0;
+  if(S.v<2){const l=lvlOf(total());for(const g of GEAR)if(l>=g[0])S.equip[g[2]]=true;S.v=2}
+  processDays();render();
+  if(isNew)log('Bienvenue dans LOCKIN. Tes quêtes de base sont prêtes : modifie-les si besoin.','mg');
+  save();renderSettings();
+}
+function local(){try{return JSON.parse(localStorage.getItem(LS)||'null')}catch(e){return null}}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+const VAPID='BPaARljk-cVAAaJGnI62knJLM58iS6PlMCmZ-y2fErLeofBXKyyopURk_TyPRK3GYPeK3201Zea5Zq_NV5g6lQg';
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function b64(u){const p='='.repeat((4-u.length%4)%4),r=atob((u+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))}
+function renderSettings(){
+  const el=$('notifbox');if(!el)return;
+  if(!standalone){el.innerHTML=`<div>Pour recevoir les notifications, LOCKIN doit être sur ton écran d'accueil : dans Safari, touche <b>Partager</b> puis <b>Sur l'écran d'accueil</b>, puis ouvre LOCKIN depuis son icône.</div>`;return}
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)){el.innerHTML='<div>Ton iPhone ne gère pas les notifications web (iOS 16.4 minimum).</div>';return}
+  const perm=Notification.permission;
+  el.innerHTML=`<div class="lbl" style="margin-bottom:8px">État : <b class="mono">${perm==='granted'?'autorisées':perm==='denied'?'refusées':'pas encore activées'}</b></div>
+  <button class="btn full" id="nbtn">${perm==='granted'?'Afficher ma clé de notifications':'Activer les notifications'}</button>
+  <div id="nout" style="margin-top:10px"></div>`;
+  $('nbtn').addEventListener('click',enablePush);
+}
+async function enablePush(){
+  const out=$('nout');
+  try{
+    const p=await Notification.requestPermission();
+    if(p!=='granted'){out.innerHTML='<div style="color:var(--bad)">Notifications refusées. Tu peux les réactiver dans Réglages › Notifications › LOCKIN.</div>';return}
+    const reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
+    const key=JSON.stringify(sub);
+    out.innerHTML=`<div class="lbl" style="margin-bottom:6px">Ta clé (à coller une seule fois dans GitHub) :</div><textarea id="nkey" readonly style="min-height:90px;font-size:12px" class="mono"></textarea><button class="btn mg full" id="ncopy" style="margin-top:8px">Copier la clé</button><div class="lbl" id="ncok" aria-live="polite"></div>`;
+    $('nkey').value=key;
+    $('ncopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(key);$('ncok').textContent='Copiée.'}catch(e){$('nkey').select();$('ncok').textContent='Sélectionnée : copie-la à la main.'}});
+    reg.showNotification('LOCKIN',{body:'Notifications activées. Je te lâche plus, frérot.',icon:'icons/icon-192.png',badge:'icons/badge.png'});
+  }catch(e){out.innerHTML='<div style="color:var(--bad)">Erreur : '+esc(e.message||e)+'</div>'}
+}
+$('expbtn').addEventListener('click',async()=>{const t=JSON.stringify(S);$('iobox').value=t;try{await navigator.clipboard.writeText(t);$('ioerr').textContent='Sauvegarde copiée. Colle-la dans tes Notes pour la garder.'}catch(e){$('iobox').select();$('ioerr').textContent='Sélectionnée : copie-la à la main.'}});
+$('impbtn').addEventListener('click',()=>{let d;try{d=JSON.parse($('iobox').value)}catch(e){$('ioerr').textContent='Colle d\'abord une sauvegarde valide dans la case.';return}
+  if(!d||!d.v||!d.xp){$('ioerr').textContent='Ce n\'est pas une sauvegarde LOCKIN.';return}
+  confirmBox('Remplacer ta progression actuelle par cette sauvegarde ?',()=>{localStorage.setItem(LS,JSON.stringify(d));boot(d);$('ioerr').textContent='Sauvegarde restaurée.'})});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+boot(local());
+setInterval(()=>{if(S&&S.lastProcessed!==addDays(today(),-1)){processDays();save();render()}},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S){processDays();render()}});
+{const st=document.createElement('style');st.textContent=typeof AVATAR_CSS==='string'?AVATAR_CSS:'';document.head.append(st)}
+}
+</script>
+</body>
+</html>

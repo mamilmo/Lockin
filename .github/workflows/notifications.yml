@@ -1,0 +1,26 @@
+name: LOCKIN notifications
+on:
+  schedule:
+    - cron: '0 10 * * *'   # 10 h (heure du Maroc, UTC+0)
+    - cron: '0 23 * * *'   # 23 h
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: 'matin ou soir'
+        default: 'matin'
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+        working-directory: push
+      - run: node send.mjs
+        working-directory: push
+        env:
+          VAPID_PUBLIC: ${{ secrets.VAPID_PUBLIC }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          PUSH_SUBSCRIPTION: ${{ secrets.PUSH_SUBSCRIPTION }}
+          SLOT: ${{ github.event.inputs.slot }}
