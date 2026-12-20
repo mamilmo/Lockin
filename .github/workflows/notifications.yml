@@ -20,7 +20,7 @@ jobs:
       - run: node send.mjs
         working-directory: push
         env:
-          VAPID_PUBLIC: ${{ secrets.VAPID_PUBLIC }}
+          VAPID_PUBLIC: BPaARljk-cVAAaJGnI62knJLM58iS6PlMCmZ-y2fErLeofBXKyyopURk_TyPRK3GYPeK3201Zea5Zq_NV5g6lQg
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           PUSH_SUBSCRIPTION: ${{ secrets.PUSH_SUBSCRIPTION }}
           SLOT: ${{ github.event.inputs.slot }}

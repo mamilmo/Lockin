@@ -7,4 +7,4 @@ Ton RPG de discipline, en appli d'écran d'accueil iPhone.
 - Progression stockée sur le téléphone (Stats › Sauvegarde pour en faire une copie).
 - Notifications à 10 h et 23 h envoyées par GitHub Actions (`.github/workflows/notifications.yml`).
 
-Secrets à créer dans Settings › Secrets and variables › Actions : `VAPID_PUBLIC`, `VAPID_PRIVATE`, `PUSH_SUBSCRIPTION`.
+Secrets à créer dans Settings › Secrets and variables › Actions : `VAPID_PRIVATE`, `PUSH_SUBSCRIPTION`.
