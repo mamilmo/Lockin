@@ -281,9 +281,10 @@ const VICT=['Sport','Taf','Clean','Discipline','Autre'];
 const PEN_PV=20,PEN_XP=60,WIN_PV=10,BONUS_XP=50,BOSS_HP=600,BOSS_LOOT=200;
 let uid=0;const nid=()=>Date.now().toString(36)+(uid++).toString(36);
 
-const DEFAULT_Q=[['Sport / entraînement 30 min','force',35],['Boire 2 L d\'eau','force',10],['Couché avant minuit','force',20],['1 h d\'études ou de taf concentré','intel',35],['Aucune dépense inutile','intel',20],['Moins de 2 h de réseaux','mental',20],['10 pages de lecture','mental',20],['Journée sans THC','clean',20]];
+const DEFAULT_Q=[['Séance salle (ou jour de repos prévu)','force',35],['Aucun repas sauté (3 vrais repas)','force',20],['Des protéines à chaque repas','force',20],['Boire 2 L d\'eau','force',10],['2 h de cours, téléphone loin','intel',35],['Zéro dépense inutile','intel',20],['Noter mes dépenses du jour','intel',10],['Écran coupé 30 min avant de dormir','mental',20],['Soirée sans THC','clean',20]];
+const QV=2;
 const fresh=()=>({v:2,created:today(),xp:{force:0,intel:0,mental:0,clean:0},pen:0,pv:100,streak:0,best:0,
- quests:DEFAULT_Q.map(([n,s,x])=>({id:nid(),name:n,stat:s,xp:x})),days:{},lastProcessed:addDays(today(),-1),
+ quests:DEFAULT_Q.map(([n,s,x])=>({id:nid(),name:n,stat:s,xp:x})),qv:QV,days:{},lastProcessed:addDays(today(),-1),
  clean:{since:today(),record:0,relapses:0},log:[],equip:{},boss:null,bossWins:0});
 
 let S=null,docRef=null,saving=false,dirty=false;
@@ -484,6 +485,7 @@ function boot(data){
   S=isNew?fresh():data;
   S.xp=Object.assign({force:0,intel:0,mental:0,clean:0},S.xp);S.log=S.log||[];S.days=S.days||{};S.equip=S.equip||{};S.bossWins=S.bossWins||0;
   if(S.v<2){const l=lvlOf(total());for(const g of GEAR)if(l>=g[0])S.equip[g[2]]=true;S.v=2}
+  if(!isNew&&(S.qv||1)<QV){S.quests=DEFAULT_Q.map(([n,s,x])=>({id:nid(),name:n,stat:s,xp:x}));S.qv=QV;setTimeout(()=>log('Tes quêtes ont été adaptées à ton quotidien. Modifie-les si besoin.','mg'),600)}
   processDays();render();
   if(isNew)log('Bienvenue dans LOCKIN. Tes quêtes de base sont prêtes : modifie-les si besoin.','mg');
   save();renderSettings();
