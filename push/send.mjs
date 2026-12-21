@@ -13,11 +13,11 @@ const MATIN=[
  "Ton perso a besoin d'XP. Et toi aussi. On lock in."
 ];
 const SOIR=[
- "Bilan avant minuit, frérot. 1 minute. Sinon −20 PV et ta série saute.",
- "Il te reste une heure. Quêtes manquantes + bilan, on sécurise la journée.",
+ "Bilan avant de dormir, frérot. 1 minute. Sinon −20 PV et ta série saute.",
+ "Quêtes manquantes + bilan, on sécurise la journée avant de dormir.",
  "Avant de dormir : ton bilan. Note, clean, énergie. Je t'attends.",
  "Dernière ligne droite. Valide ta journée, ton perso compte sur toi.",
- "Fais le point avant minuit. Même une journée moyenne mérite son bilan."
+ "Fais le point avant de dormir. Même une journée moyenne mérite son bilan."
 ];
 const now=new Date(),day=Math.floor(now/864e5);
 const slot=SLOT||(now.getUTCHours()<16?'matin':'soir');

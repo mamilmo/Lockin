@@ -254,7 +254,7 @@ const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parseKey=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const addDays=(k,n)=>{const d=parseKey(k);d.setDate(d.getDate()+n);return dkey(d)};
 const diffDays=(a,b)=>Math.round((parseKey(b)-parseKey(a))/864e5);
-const today=()=>dkey(new Date());
+const DAY_END=4;const today=()=>dkey(new Date(Date.now()-DAY_END*3600e3));const hourL=()=>{const h=new Date().getHours();return h<DAY_END?h+24:h};
 const weekKey=k=>{const d=parseKey(k);return addDays(k,-((d.getDay()+6)%7))};
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
 const pick=(arr,seed)=>arr[hash(seed)%arr.length];
@@ -338,11 +338,11 @@ function gain(stat,x){const b=lvlOf(total()),r=rankOf(b)[1];S.xp[stat]=Math.max(
     if(rankOf(a)[1]!==r)log('NOUVEAU RANG : '+rankOf(a)[1].toUpperCase()+'. Ton perso évolue.','gold')}}
 
 function sysMessage(){
-  const k=today(),d=day(k),dc=doneCount(k),n=need(),h=new Date().getHours(),c=cleanDays();
+  const k=today(),d=day(k),dc=doneCount(k),n=need(),h=hourL(),c=cleanDays();
   if(S.pv<50)return['warn',`T'as pris des coups, frérot, c'est pas grave. Une journée validée et tu remontes. Commence par la quête la plus simple, là, maintenant.`];
   if(d.bilan&&dc>=n)return['gold',pick([`Journée validée. Je suis fier de toi. Repose-toi, demain on remet ça.`,`Propre. C'est comme ça qu'on construit un monstre : jour après jour.`,`Validé. Le toi d'il y a un mois te reconnaîtrait pas.`],'v'+k)];
-  if(dc>=n)return[h>=22?'warn':'',`Quêtes sécurisées. Il te manque juste ton bilan du soir, prends 1 minute avant minuit.`];
-  if(h>=21)return['warn',`Il est ${h} h et il te manque ${n-dc} quête${n-dc>1?'s':''}. Pas d'excuses ce soir, va les chercher, je te lâche pas.`];
+  if(dc>=n)return[h>=22?'warn':'',`Quêtes sécurisées. Il te manque juste ton bilan du soir, prends 1 minute avant de dormir.`];
+  if(h>=21)return['warn',`Il est ${h%24} h et il te manque ${n-dc} quête${n-dc>1?'s':''}. Pas d'excuses ce soir, va les chercher, je te lâche pas.`];
   if(c>0&&[1,3,7,14,30,60,90,180,365].includes(c))return['gold',`${c} jour${c>1?'s':''} clean. Ça, c'est du respect. Continue.`];
   if(dc===0)return['',pick([`Nouvelle journée. Une quête à la fois, on commence par la plus facile.`,`Pas besoin d'être motivé, juste de commencer. Coche ta première quête.`,`Personne va le faire à ta place. Mais je suis là. Go.`,`Le boss de la semaine t'attend. Chaque quête lui fait mal.`],'m'+k)];
   return['',`T'es à ${dc}/${S.quests.length}. Encore ${Math.max(0,n-dc)} et ta journée est sécurisée. Continue comme ça.`];
@@ -377,7 +377,7 @@ let editing=false;
 function renderQuetes(){
   const k=today(),d=day(k),n=S.quests.length,done=doneCount(k);
   $('qprog').textContent=done+'/'+n;$('qbar').style.width=(n?done/n*100:0)+'%';
-  $('qrule').textContent=`Minimum ${need()} quêtes + bilan du soir. Sinon −${PEN_PV} PV, −${PEN_XP} XP et série à 0.`;
+  $('qrule').textContent=`Minimum ${need()} quêtes + bilan avant 4 h du matin. Sinon −${PEN_PV} PV, −${PEN_XP} XP et série à 0.`;
   const bq=bonusOf(k);
   $('bonus').innerHTML=`<div class="q bonus ${d.bonus?'done':''}" role="checkbox" tabindex="0" aria-checked="${!!d.bonus}" data-bonus="1"><span class="box">${d.bonus?'✓':''}</span><span class="sp"><div class="qn">${esc(bq.name)}</div><div class="tag" style="color:var(--gold)">${STATS[bq.stat]} · +${BONUS_XP} XP · ne compte pas dans le minimum</div></span></div>`;
   $('qlist').innerHTML=S.quests.map(q=>{const on=d.done.includes(q.id);return `<div class="q ${on?'done':''}" role="checkbox" tabindex="0" aria-checked="${on}" data-id="${q.id}"><span class="box">${on?'✓':''}</span><span class="sp"><div class="qn">${esc(q.name)}</div><div class="tag" style="color:${STATCOL[q.stat]}">${STATS[q.stat]} · +${q.xp} XP</div></span>${editing?`<button class="del" data-del="${q.id}" aria-label="Supprimer ${esc(q.name)}">×</button>`:''}</div>`}).join('')||'<div class="panel lbl">Aucune quête. Ajoute-en une.</div>';
@@ -412,7 +412,7 @@ function renderBilan(){
   optBtns('o-frein',FREINS,B.frein,true);
   optBtns('o-victoire',VICT,B.victoire,true);
   const ok=doneCount(k)>=need();
-  $('bstate').innerHTML=d.bilan?`<div class="mono lbl" style="color:var(--ok)">[ BILAN ENREGISTRÉ ]</div><div>${ok?'Journée validée. Bien joué.':'Bilan fait, mais il te manque '+(need()-doneCount(k))+' quête(s) avant minuit.'}</div>`
+  $('bstate').innerHTML=d.bilan?`<div class="mono lbl" style="color:var(--ok)">[ BILAN ENREGISTRÉ ]</div><div>${ok?'Journée validée. Bien joué.':'Bilan fait, mais il te manque '+(need()-doneCount(k))+' quête(s) avant 4 h.'}</div>`
    :`<div class="mono lbl">[ EN ATTENTE ]</div><div>Le bilan rapporte +15 XP MENTAL. Une journée clean rapporte +20 XP CLEAN.</div>`;
   $('bsave').textContent=d.bilan?'Mettre à jour le bilan':'Valider le bilan';
 }
@@ -487,6 +487,7 @@ function boot(data){
   if(S.v<2){const l=lvlOf(total());for(const g of GEAR)if(l>=g[0])S.equip[g[2]]=true;S.v=2}
   if(!isNew&&(S.qv||1)<2){S.quests=DEFAULT_Q.map(([n,s,x])=>({id:nid(),name:n,stat:s,xp:x}));S.qv=QV;setTimeout(()=>log('Tes quêtes ont été adaptées à ton quotidien. Modifie-les si besoin.','mg'),600)}
   if(!isNew&&S.qv<QV){S.quests=S.quests.filter(q=>!DROP.includes(q.name));S.quests.forEach(q=>{if(q.name==='Écran coupé 30 min avant de dormir')q.name='Au lit : podcast oui, scroll non'});S.qv=QV}
+  if(diffDays(today(),S.created)>0){const c=S.created;if(S.days[c]&&!S.days[today()]){S.days[today()]=S.days[c];delete S.days[c]}S.created=today();S.lastProcessed=addDays(today(),-1)}
   processDays();render();
   if(isNew)log('Bienvenue dans LOCKIN. Tes quêtes de base sont prêtes : modifie-les si besoin.','mg');
   save();renderSettings();
